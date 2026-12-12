@@ -268,7 +268,7 @@ nav button{font-size:16px;padding:0 .62em}
 <h3></h3><p></p><div class="actions"><button class="dark" id="lobby">Back</button><button class="cta" id="again"></button></div>
 </section>
 <dialog id="panel"><form method="dialog"><button class="icon" aria-label="Close"><svg><use href="#close"/></svg></button></form>
-<div id="practice"><h3>Game Mode</h3><p>Choose how to play the next round.</p>
+<div id="practice"><h3>Game Mode</h3><label style="display:flex;align-items:center;gap:9px;cursor:pointer;margin:14px 0 18px"><input id="dragonMotion" type="checkbox" checked style="width:21px;height:21px;margin:0;accent-color:#ffec23">Dragon animation</label><p>Choose how to play the next round.</p>
 <button data-mode="normal">Normal<small>Track the right cup to win.</small></button>
 <button data-mode="miss">Practice · Miss<small>Your cup will always be empty.</small></button>
 <button data-mode="hit">Practice · Win<small>Your cup will always hide the scroll.</small></button>
@@ -776,21 +776,22 @@ function jadeGuardian(){
  let previous=-1,touch=-10,focus=1,poseTime=0;
  let snout=[984,267];
  function animate(t){
+  if(data.dragonMotion===false){world.classList.remove('awake');return}
   if(view==='end'||view==='locker'||(gl&&gl.isContextLost()))return;
   if(t-previous<(gl?1/65:1/25)&&previous>=0)return;
   const dt=Math.min(.1,t-previous);previous=t;
   const busy=step==='mix'||step==='pick'||step==='settle';
-  focus+=((busy?.22:1)-focus)*(1-Math.exp(-3.6*dt));
-  poseTime+=dt*(.72+.28*focus);
+  focus+=((busy?.72:1)-focus)*(1-Math.exp(-3.6*dt));
+  poseTime+=dt*(reduced?.88:1.02)*(.82+.18*focus);
   const v=poseTime,age=t-touch,nod=age<1.65?Math.sin(pi*age/1.65)**2:0;
   const breathing=Math.sin(1.52*v),drift=Math.sin(.89*v+.4),shake=Math.sin(3.04*v-1.4),
-   pitch=focus*(.062*Math.cos(1.52*v)+.025*shake-.138*nod),
-   yaw=focus*(.105*Math.sin(1.07*v)+.059*nod),
-   roll=focus*(.044*breathing+.017*Math.sin(.81*v)-.065*nod),
-   hop=focus*(17*breathing+6*Math.sin(2.85*v-.66)+15*nod),
-   lateral=focus*(15*drift-10*nod),
-   depth=focus*(30*Math.sin(1.52*v-.95)+25*nod),
-   jawAngle=focus*(.051*Math.sin(1.52*v-.4)-.034-.076*nod);
+   pitch=focus*(.081*Math.cos(1.52*v)+.023*shake-.138*nod),
+   yaw=focus*(.130*Math.sin(1.07*v)+.059*nod),
+   roll=focus*(-.020*breathing+.035*Math.sin(.81*v)-.065*nod),
+   hop=focus*(32*breathing+4*Math.sin(2.85*v-.66)+9*nod),
+   lateral=focus*(30*drift-8*nod),
+   depth=focus*(36*Math.sin(1.52*v-.95)+20*nod),
+   jawAngle=focus*(.066*Math.sin(1.52*v-.4)-.030-.062*nod);
   const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw),cr=Math.cos(roll),sr=Math.sin(roll),
    cj=Math.cos(jawAngle),sj=Math.sin(jawAngle),sw=Math.sin(v*2.72),cw=Math.cos(v*2.72);
   function project(p,i){
@@ -801,7 +802,7 @@ function jadeGuardian(){
    const z=mix(p.z,cp*zp+sp*Y+depth,weight)+p.neck*focus*(13*drift+12*wind);
    const scale=focal/(focal-z);
    let tx=centerX+scale*mix(p.X,cr*xp-sr*yp+lateral,weight);
-   let ty=centerY+scale*(mix(p.Y,sr*xp+cr*yp+hop,weight)+p.neck*focus*(11*wind-6*breathing));
+   let ty=centerY+scale*(mix(p.Y,sr*xp+cr*yp+hop,weight)+p.neck*focus*(12*wind+5*breathing));
    xyz[i]=mix(p.x,tx,p.pin);xyz[i+1]=mix(p.y,ty,p.pin);xyz[i+2]=(focal-z)/focal
   }
   for(let i=0;i<count;i++)project(points[i],i*3);
@@ -831,7 +832,7 @@ function jadeGuardian(){
   fx.restore();world.classList.add('awake')
  }
  board.addEventListener('pointerdown',e=>{
-  if(view!=='home'||tappedRecently())return;
+  if(data.dragonMotion===false||view!=='home'||tappedRecently())return;
   const rect=plane.getBoundingClientRect(),px=(e.clientX-rect.x)*1672/rect.width,py=(e.clientY-rect.y)*941/rect.height;
   if(((px-snout[0]-121)/235)**2+((py-snout[1]+52)/203)**2<1.04)touch=clock
  });
@@ -841,7 +842,9 @@ function jadeGuardian(){
 let guardianFrame=null;
 function wakeGuardian(){
  const original=$('#guardian'),backdrop=$('#landscape');
- if(reduced)return;
+ const toggle=$('#dragonMotion');
+ toggle.checked=data.dragonMotion!==false;
+ toggle.onchange=()=>{data.dragonMotion=toggle.checked;save()};
  Promise.all([original.decode(),backdrop.decode()]).then(()=>{guardianFrame=jadeGuardian()}).catch(e=>console.warn('Guardian fallback',e))
 }
 wakeGuardian();
